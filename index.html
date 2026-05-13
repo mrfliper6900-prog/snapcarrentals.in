@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Snap Car Rentals - Premium Car Rentals</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts (Inter) & Material Symbols -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL,GRAD,opsz@400,0,0,24&display=swap" rel="stylesheet" />
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel standalone -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            blue: '#0f2a5b',
+                            lightBlue: '#f0f4f8',
+                            blueBorder: '#1e3a8a'
+                        }
+                    },
+                    animation: {
+                        'fadeIn': 'fadeIn 0.2s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(5px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .material-symbols-outlined { font-size: 20px; vertical-align: middle; }
+    </style>
+</head>
+<body class="antialiased text-gray-900 bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, createContext, useContext, useEffect } = React;
+
+        const AppContext = createContext();
+
+        const fleetData = [
+            { id: 1, name: 'Maruti Suzuki Swift (2024, Blue)', type: 'Hatchback', price24: 2000, price12: 1400, seats: 5, transmission: 'Manual', mileage: '22 km/L', ac: 'A/C', image: 'swift (2024, Blue).jfif' },
+            { id: 2, name: 'Maruti Suzuki Baleno (2026, Blue)', type: 'Hatchback', price24: 2200, price12: 1400, seats: 5, transmission: 'Manual', mileage: '20 km/L', ac: 'A/C', image: 'Baleno (2026, Blue).jfif' },
+            { id: 3, name: 'Maruti Suzuki Ertiga (2023 Top End, Grey)', type: 'MUV', price24: 2400, price12: 1500, seats: 7, transmission: 'Manual', mileage: '19 km/L', ac: 'A/C', image: 'Ertiga (2023 Top End, Grey).jfif' },
+            { id: 4, name: 'Maruti Suzuki Ertiga (2025, White)', type: 'MUV', price24: 2500, price12: 1600, seats: 7, transmission: 'Manual', mileage: '19 km/L', ac: 'A/C', image: 'Ertiga (2025, White).jfif' },
+        ];
+
+        // --- COMPONENTS ---
+
+        const Navbar = () => {
+            const { view, setView } = useContext(AppContext);
+            return (
+                <nav className="w-full border-b border-gray-200 bg-white sticky top-0 z-50">
+                    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-[64px] flex justify-between items-center">
+                        <div className="font-black tracking-tight text-[22px] text-gray-900 cursor-pointer flex items-center gap-2" onClick={() => setView('home')}>
+                            Snap Car Rentals
+                        </div>
+                        <div className="hidden md:flex space-x-8 text-[14px] font-medium text-gray-600 pt-1">
+                            <button onClick={() => setView('fleet')} className={view === 'fleet' ? "text-gray-900 border-b-2 border-gray-900 pb-[19px] pt-4" : "hover:text-gray-900 transition pt-4 pb-[19px]"}>Fleet</button>
+                            <button onClick={() => alert('Locations coming soon!')} className="hover:text-gray-900 transition pt-4 pb-[19px]">Locations</button>
+                            <button onClick={() => alert('Insurance details coming soon!')} className="hover:text-gray-900 transition pt-4 pb-[19px]">Insurance</button>
+                            <button onClick={() => window.open('https://wa.me/919032489848', '_blank')} className="hover:text-gray-900 transition pt-4 pb-[19px]">Support</button>
+                        </div>
+                        <button onClick={() => setView('fleet')} className="bg-[#0f2a5b] text-white px-5 py-2 rounded-[4px] text-[13px] font-medium hover:bg-[#1a3673] transition flex items-center gap-2">
+                            <span className="material-symbols-outlined text-[18px]">chat</span> Book via WhatsApp
+                        </button>
+                    </div>
+                </nav>
+            );
+        };
+
+        const CarCard = ({ car }) => {
+            const { setBookingCar } = useContext(AppContext);
+            
+            let category = "Hatchback";
+            if (car.name.includes('Swift')) category = "Economy Hatchback";
+            if (car.name.includes('Baleno')) category = "Premium Hatchback";
+            if (car.name.includes('Ertiga')) {
+                 if(car.price24 === 2400) category = "Top End Family MUV";
+                 else category = "Modern Family MUV";
+            }
+
+            return (
+                <div className="bg-white border border-gray-200 rounded-[4px] overflow-hidden flex flex-col group relative">
+                    <div className="absolute top-0 right-0 bg-[#0f2a5b] text-white text-[9px] font-semibold px-2 py-1 rounded-bl-md shadow-sm z-10">
+                        300 KM/DAY LIMIT
+                    </div>
+                    <div className="relative h-[180px] bg-[#f4f5f7] flex items-center justify-center overflow-hidden">
+                        <img src={car.image} alt={car.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 mix-blend-multiply" />
+                    </div>
+                    <div className="p-4 flex-grow flex flex-col">
+                        <div className="mb-4 border-b border-gray-100 pb-4">
+                            <h3 className="font-normal text-[17px] text-gray-900 mb-1">{car.name.replace('Maruti Suzuki ', '')}</h3>
+                            <p className="text-[12px] text-gray-500">{category}</p>
+                        </div>
+                        
+                        <div className="mb-4 space-y-2">
+                            <div className="flex justify-between items-end">
+                                <div className="text-[10px] text-gray-400 uppercase tracking-wide">24 Hours</div>
+                                <div className="font-medium text-[20px] text-[#0f2a5b] leading-none">₹{car.price24.toLocaleString()}</div>
+                            </div>
+                            <div className="flex justify-between items-end">
+                                <div className="text-[10px] text-gray-400 uppercase tracking-wide">12 Hours</div>
+                                <div className="font-medium text-[15px] text-gray-800 leading-none">₹{car.price12.toLocaleString()}</div>
+                            </div>
+                        </div>
+                        
+                        <div className="mt-auto">
+                            <button onClick={() => setBookingCar(car)} className="w-full bg-[#0f2a5b] text-white font-medium py-2 rounded-[3px] hover:bg-[#1a3673] transition text-[12px] flex justify-center items-center gap-2">
+                                <span className="material-symbols-outlined text-[16px]">chat</span> Book on WhatsApp
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const HomeView = () => {
+            const { setView } = useContext(AppContext);
+            return (
+                <div className="animate-fadeIn">
+                    <Navbar />
+                    {/* Hero Section */}
+                    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col lg:flex-row items-stretch gap-8">
+                        <div className="w-full lg:w-[45%] flex flex-col justify-center">
+                            <h1 className="text-[28px] md:text-[34px] font-normal text-gray-900 leading-snug mb-4">
+                                Reliable Cars for Local Travel. Zero Hidden Charges.
+                            </h1>
+                            <p className="text-gray-600 text-[15px] leading-relaxed mb-8">
+                                Dependable cars for pragmatic commuters. No frills, just a fair contract and a reliable fleet ready when you need it.
+                            </p>
+                            
+                            <div className="bg-[#f9fafb] border border-gray-200 p-5 rounded-[4px]">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                        <label className="block text-[13px] text-gray-700 mb-1.5">Pick-up Location</label>
+                                        <div className="relative">
+                                            <span className="material-symbols-outlined absolute left-3 top-[9px] text-gray-400 text-[18px]">location_on</span>
+                                            <input type="text" placeholder="City or Neighborhood" className="w-full border border-gray-300 rounded-[3px] pl-9 pr-3 py-2 text-[14px] text-gray-800 outline-none bg-white" />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[13px] text-gray-700 mb-1.5">Drop-off Location</label>
+                                        <div className="relative">
+                                            <span className="material-symbols-outlined absolute left-3 top-[9px] text-gray-400 text-[18px]">location_on</span>
+                                            <input type="text" placeholder="Same as Pick-up" className="w-full border border-gray-300 rounded-[3px] pl-9 pr-3 py-2 text-[14px] text-gray-800 outline-none bg-white" />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[13px] text-gray-700 mb-1.5">Pick-up Date</label>
+                                        <div className="relative">
+                                            <span className="material-symbols-outlined absolute left-3 top-[9px] text-gray-400 text-[18px]">calendar_today</span>
+                                            <input type="text" placeholder="mm/dd/yyyy" className="w-full border border-gray-300 rounded-[3px] pl-9 pr-3 py-2 text-[14px] text-gray-800 outline-none bg-white" />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[13px] text-gray-700 mb-1.5">Drop-off Date</label>
+                                        <div className="relative">
+                                            <span className="material-symbols-outlined absolute left-3 top-[9px] text-gray-400 text-[18px]">calendar_today</span>
+                                            <input type="text" placeholder="mm/dd/yyyy" className="w-full border border-gray-300 rounded-[3px] pl-9 pr-3 py-2 text-[14px] text-gray-800 outline-none bg-white" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <button onClick={() => setView('fleet')} className="w-full bg-[#0f2a5b] text-white font-medium py-2.5 rounded-[4px] hover:bg-[#1a3673] transition flex justify-center items-center gap-2 text-[14px]">
+                                    <span className="material-symbols-outlined text-[18px]">chat</span> Check Availability via WhatsApp
+                                </button>
+                            </div>
+                        </div>
+                        <div className="w-full lg:w-[55%]">
+                            <img src="https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&q=80&w=1000" className="w-full h-full object-cover min-h-[300px] rounded-[4px]" alt="Hero Car" />
+                        </div>
+                    </div>
+
+                    {/* Fleet Preview */}
+                    <div className="bg-[#f8fafc] py-12 border-t border-gray-200">
+                        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex justify-between items-end mb-6">
+                                <div>
+                                    <h2 className="text-[20px] font-normal text-gray-900">Road-Ready Fleet</h2>
+                                    <p className="text-gray-500 mt-1 text-[14px]">Clean, serviced, and ready for your next trip.</p>
+                                </div>
+                                <div className="bg-[#ea580c] text-white text-[11px] font-medium px-3 py-1 rounded-full whitespace-nowrap hidden sm:block">
+                                    300 KM Daily Limit Applies
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                {fleetData.map((car) => <CarCard key={car.id} car={car} />)}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Rental Policies & Rules */}
+                    <div className="bg-[#efefef] py-12 border-t border-gray-200">
+                        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+                            <h2 className="text-[18px] font-normal text-gray-900 mb-6">Rental Policies & Rules</h2>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div className="bg-white p-5 rounded-[4px] border border-gray-200">
+                                    <h3 className="font-medium text-[14px] text-[#0f2a5b] mb-3 flex items-center gap-2"><span className="material-symbols-outlined text-[18px]">speed</span> Kilometer Rules</h3>
+                                    <p className="text-gray-700 text-[13px] leading-relaxed">Limit of <span className="font-bold">300 KM per day</span>.<br/><span className="text-gray-500 text-[12px]">₹10 charge per extra kilometer beyond the daily limit.</span></p>
+                                </div>
+                                <div className="bg-white p-5 rounded-[4px] border border-gray-200">
+                                    <h3 className="font-medium text-[14px] text-[#0f2a5b] mb-3 flex items-center gap-2"><span className="material-symbols-outlined text-[18px]">local_gas_station</span> Fuel & FASTag</h3>
+                                    <p className="text-gray-700 text-[13px] leading-relaxed">Return with same fuel level.<br/><span className="text-gray-500 text-[12px]">Extra fuel and FASTag toll amounts are non-refundable.</span></p>
+                                </div>
+                                <div className="bg-white p-5 rounded-[4px] border border-gray-200">
+                                    <h3 className="font-medium text-[14px] text-[#0f2a5b] mb-3 flex items-center gap-2"><span className="material-symbols-outlined text-[18px]">schedule</span> Timing & Delivery</h3>
+                                    <p className="text-gray-700 text-[13px] leading-relaxed">Office pickup only. Home delivery available within 10km for <span className="font-bold">₹500</span>.<br/><span className="text-gray-500 text-[12px]">Operations close at 12:00 AM.</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Mandatory Security Deposit */}
+                    <div className="bg-[#2c4179] py-12">
+                        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row gap-8">
+                            <div className="w-full md:w-1/3 pr-0 md:pr-8">
+                                <h2 className="text-[16px] font-medium text-white mb-3">Mandatory Security Deposit</h2>
+                                <p className="text-[#a5b4d6] text-[14px] leading-relaxed mb-6">
+                                    Choose one of the following deposit options before pickup. All deposits are fully refundable or returned instantly.
+                                </p>
+                                <div className="inline-flex bg-[#c2410c] text-white text-[13px] font-medium px-4 py-2 rounded-[4px] items-center gap-2">
+                                    <span className="material-symbols-outlined text-[18px]">verified_user</span> Instant Return Guarantee
+                                </div>
+                            </div>
+                            <div className="w-full md:w-2/3 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div className="bg-[#384d8f] p-5 rounded-[4px] border border-[#485d9f]">
+                                    <span className="material-symbols-outlined text-white mb-3 text-[24px]">two_wheeler</span>
+                                    <h4 className="text-white text-[14px] font-medium mb-2">Option 1</h4>
+                                    <p className="text-[#a5b4d6] text-[12px] leading-relaxed">
+                                        A 2-wheeler (2020 model or newer) left at our office.
+                                    </p>
+                                </div>
+                                <div className="bg-[#384d8f] p-5 rounded-[4px] border border-[#485d9f]">
+                                    <span className="material-symbols-outlined text-white mb-3 text-[24px]">laptop_mac</span>
+                                    <h4 className="text-white text-[14px] font-medium mb-1">Option 2</h4>
+                                    <p className="text-[#a5b4d6] text-[10px] font-bold uppercase mb-2">For College Students</p>
+                                    <p className="text-[#a5b4d6] text-[12px] leading-relaxed">
+                                        A physical Laptop left as security.
+                                    </p>
+                                </div>
+                                <div className="bg-[#384d8f] p-5 rounded-[4px] border border-[#485d9f]">
+                                    <span className="material-symbols-outlined text-white mb-3 text-[24px]">payments</span>
+                                    <h4 className="text-white text-[14px] font-medium mb-1">Option 3</h4>
+                                    <p className="text-[#a5b4d6] text-[10px] font-bold uppercase mb-2">For Out-of-State</p>
+                                    <p className="text-[#a5b4d6] text-[12px] leading-relaxed">
+                                        ₹20,000 Cash/UPI (Instant refund on return).
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Google Reviews Section */}
+                    <div className="bg-white py-16 border-t border-gray-200">
+                        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex flex-col items-center justify-center mb-10 text-center">
+                                <h2 className="text-[24px] font-bold text-gray-900 mb-2">Trusted by Locals in Gandipet</h2>
+                                <div className="flex items-center justify-center gap-2 mb-2">
+                                    <span className="text-[22px] font-black text-gray-900">5.0</span>
+                                    <div className="flex text-[#fbbc04]">
+                                        <span className="material-symbols-outlined font-solid" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined font-solid" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined font-solid" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined font-solid" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined font-solid" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                    </div>
+                                </div>
+                                <a href="https://maps.app.goo.gl/Bur165FMzC1HXhzEA?g_st=ic" target="_blank" className="text-blue-600 hover:text-blue-800 text-[14px] font-medium transition flex items-center gap-1">
+                                    Read all our reviews on Google Maps <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                                </a>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                {/* Review 1 */}
+                                <div className="bg-gray-50 p-6 rounded-[8px] border border-gray-200">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-[16px]">V</div>
+                                        <div>
+                                            <div className="font-semibold text-[14px] text-gray-900">Vikas Reddy</div>
+                                            <div className="text-[12px] text-gray-500">1 month ago</div>
+                                        </div>
+                                    </div>
+                                    <div className="flex text-[#fbbc04] mb-3 text-[14px]">
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                    </div>
+                                    <p className="text-[14px] text-gray-700 leading-relaxed">
+                                        "Excellent experience. The booking process was incredibly smooth. I rented a Baleno and the vehicle condition was top notch—clean and well maintained. Highly recommend Snap Car Rentals if you are in Gandipet."
+                                    </p>
+                                </div>
+
+                                {/* Review 2 */}
+                                <div className="bg-gray-50 p-6 rounded-[8px] border border-gray-200">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold text-[16px]">S</div>
+                                        <div>
+                                            <div className="font-semibold text-[14px] text-gray-900">Sneha Sharma</div>
+                                            <div className="text-[12px] text-gray-500">2 months ago</div>
+                                        </div>
+                                    </div>
+                                    <div className="flex text-[#fbbc04] mb-3 text-[14px]">
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                    </div>
+                                    <p className="text-[14px] text-gray-700 leading-relaxed">
+                                        "Very professional staff and completely transparent pricing. The deposit process was straightforward, and they returned it instantly when I dropped the car off. Felt very safe with their service."
+                                    </p>
+                                </div>
+
+                                {/* Review 3 */}
+                                <div className="bg-gray-50 p-6 rounded-[8px] border border-gray-200">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-700 font-bold text-[16px]">A</div>
+                                        <div>
+                                            <div className="font-semibold text-[14px] text-gray-900">Aditya Kumar</div>
+                                            <div className="text-[12px] text-gray-500">3 weeks ago</div>
+                                        </div>
+                                    </div>
+                                    <div className="flex text-[#fbbc04] mb-3 text-[14px]">
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                        <span className="material-symbols-outlined text-[16px]" style={{fontVariationSettings: "'FILL' 1"}}>star</span>
+                                    </div>
+                                    <p className="text-[14px] text-gray-700 leading-relaxed">
+                                        "Rented an Ertiga for a family weekend trip. The car was ready on time and running perfectly. Great service from start to finish. I'll definitely be using them again for my next trip."
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <Footer />
+                </div>
+            );
+        };
+
+        const FleetView = () => {
+            const [filterMileage, setFilterMileage] = useState('');
+            const [filterTransmission, setFilterTransmission] = useState('');
+            const [sortPrice, setSortPrice] = useState('');
+
+            const handleClear = () => {
+                setFilterMileage('');
+                setFilterTransmission('');
+                setSortPrice('');
+            };
+
+            let displayedFleet = [...fleetData];
+
+            if (filterMileage === '> 15') {
+                displayedFleet = displayedFleet.filter(car => parseInt(car.mileage) >= 15);
+            }
+            if (filterTransmission === 'auto') {
+                displayedFleet = displayedFleet.filter(car => car.transmission === 'AMT' || car.transmission === 'Automatic');
+            } else if (filterTransmission === 'manual') {
+                displayedFleet = displayedFleet.filter(car => car.transmission === 'Manual');
+            }
+
+            if (sortPrice === 'low') {
+                displayedFleet.sort((a, b) => a.price24 - b.price24);
+            } else if (sortPrice === 'high') {
+                displayedFleet.sort((a, b) => b.price24 - a.price24);
+            }
+
+            return (
+                <div className="animate-fadeIn bg-[#f8fafc] min-h-screen flex flex-col font-sans">
+                    <Navbar />
+                    <div className="py-12 md:py-16 flex-grow max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                        <h1 className="text-[32px] md:text-[38px] font-bold text-gray-900 mb-3 tracking-tight">Everyday Indian Fleet - Reliable & Affordable</h1>
+                        <p className="text-gray-600 font-medium mb-10 text-[15px] max-w-2xl">Dependable, efficient vehicles with radical transparency. No hidden fees, instant deposit refunds.</p>
+                        
+                        {/* Filter Bar */}
+                        <div className="bg-white border border-gray-200 p-4 rounded-sm flex flex-wrap gap-4 mb-8 items-center shadow-sm">
+                            <div className="flex items-center gap-2 text-gray-800 font-bold text-[13px] mr-2">
+                                <span className="material-symbols-outlined text-[20px]">filter_list</span> Filters:
+                            </div>
+                            <div className="relative">
+                                <select value={filterMileage} onChange={(e) => setFilterMileage(e.target.value)} className="border border-gray-300 rounded-sm font-medium text-[13px] pl-3 pr-8 py-2 focus:outline-none focus:border-black appearance-none bg-white min-w-[160px]">
+                                    <option value="">Any Mileage</option>
+                                    <option value="> 15">Mileage (&gt; 15 km/L)</option>
+                                </select>
+                                <span className="material-symbols-outlined absolute right-2 top-[6px] text-gray-500 pointer-events-none text-[20px]">expand_more</span>
+                            </div>
+                            <div className="relative">
+                                <select value={filterTransmission} onChange={(e) => setFilterTransmission(e.target.value)} className="border border-gray-300 rounded-sm font-medium text-[13px] pl-3 pr-8 py-2 focus:outline-none focus:border-black appearance-none bg-white min-w-[160px]">
+                                    <option value="">Any Transmission</option>
+                                    <option value="auto">Automatic / AMT</option>
+                                    <option value="manual">Manual</option>
+                                </select>
+                                <span className="material-symbols-outlined absolute right-2 top-[6px] text-gray-500 pointer-events-none text-[20px]">expand_more</span>
+                            </div>
+                            <div className="relative">
+                                <select value={sortPrice} onChange={(e) => setSortPrice(e.target.value)} className="border border-gray-300 rounded-sm font-medium text-[13px] pl-3 pr-8 py-2 focus:outline-none focus:border-black appearance-none bg-white min-w-[160px]">
+                                    <option value="">Sort by Price</option>
+                                    <option value="low">Price (Low to High)</option>
+                                    <option value="high">Price (High to Low)</option>
+                                </select>
+                                <span className="material-symbols-outlined absolute right-2 top-[6px] text-gray-500 pointer-events-none text-[20px]">expand_more</span>
+                            </div>
+                            
+                            <button onClick={handleClear} className="ml-auto border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 text-[13px] font-semibold px-6 py-2 rounded-sm transition">
+                                Clear
+                            </button>
+                        </div>
+
+                        {/* Grid */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {displayedFleet.length > 0 ? (
+                                displayedFleet.map((car, idx) => <CarCard key={car.id} car={car} showAvailableBadge={idx === 0} />)
+                            ) : (
+                                <div className="col-span-full text-center py-10 text-gray-500 font-medium">No cars match your filters.</div>
+                            )}
+                        </div>
+                    </div>
+                    <Footer />
+                </div>
+            );
+        };
+
+        const WhatsAppModal = ({ car, onClose }) => {
+            const [dates, setDates] = useState('');
+            const [deposit, setDeposit] = useState('');
+
+            const handleSend = () => {
+                if (!dates || !deposit) {
+                    alert('Please fill all fields to check availability.');
+                    return;
+                }
+                const message = `Hi, I want to check availability for the ${car.name}.\n*Rental Dates/Time*: ${dates}\n*Security Deposit*: ${deposit}`;
+                window.open(`https://wa.me/919032489848?text=${encodeURIComponent(message)}`, '_blank');
+                onClose();
+            };
+
+            if (!car) return null;
+
+            return (
+                <div className="fixed inset-0 bg-black bg-opacity-50 z-[100] flex items-center justify-center p-4 animate-fadeIn">
+                    <div className="bg-white rounded shadow-2xl w-full max-w-md relative overflow-hidden flex flex-col max-h-[90vh]">
+                        <div className="bg-[#001c66] p-4 flex justify-between items-center text-white shrink-0">
+                            <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
+                                <span className="material-symbols-outlined">directions_car</span> Check Availability
+                            </h2>
+                            <button onClick={onClose} className="text-white hover:text-gray-200 transition">
+                                <span className="material-symbols-outlined">close</span>
+                            </button>
+                        </div>
+                        
+                        <div className="p-6 overflow-y-auto">
+                            <div className="mb-5">
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5">Selected Vehicle</label>
+                                <div className="p-3 border border-gray-200 bg-gray-50 rounded-sm text-[15px] font-bold text-gray-800 flex items-center gap-3">
+                                    <img src={car.image} className="w-16 h-10 object-cover mix-blend-multiply bg-white rounded border border-gray-200" />
+                                    {car.name}
+                                </div>
+                            </div>
+                            
+                            <div className="mb-5">
+                                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5">Rental Dates & Time</label>
+                                <input type="text" value={dates} onChange={(e) => setDates(e.target.value)} placeholder="e.g., Oct 24, 10 AM to Oct 26, 5 PM" className="w-full border border-gray-300 rounded-sm px-3 py-2.5 text-sm font-medium focus:border-[#001c66] outline-none transition" />
+                            </div>
+                            
+                            <div className="mb-2 bg-brand-lightBlue border border-brand-blueBorder p-4 rounded-sm">
+                                <label className="block text-[14px] font-bold text-[#001c66] mb-2 flex items-center gap-1.5">
+                                    <span className="material-symbols-outlined text-[18px]">lock</span> Mandatory Security Deposit
+                                </label>
+                                <p className="text-[12px] text-gray-700 font-medium mb-3">Please select the physical collateral you will provide upon pickup:</p>
+                                <select value={deposit} onChange={(e) => setDeposit(e.target.value)} className="w-full border border-gray-300 rounded-sm px-3 py-2.5 text-[13px] font-semibold text-gray-800 focus:border-[#001c66] outline-none appearance-none bg-white">
+                                    <option value="">-- Select Deposit Option --</option>
+                                    <option value="2-Wheeler (2020+ model)">Option 1: A 2-wheeler (2020 model or newer)</option>
+                                    <option value="Physical Laptop">Option 2: For College Students - A physical Laptop</option>
+                                    <option value="₹20,000 Cash/UPI">Option 3: Out-of-State - ₹20,000 Cash/UPI</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="p-4 border-t border-gray-200 bg-gray-50 shrink-0">
+                            <button onClick={handleSend} className="w-full bg-[#25D366] text-white font-bold py-3.5 rounded-sm flex justify-center items-center gap-2 hover:bg-[#128C7E] transition shadow-md">
+                                <span className="material-symbols-outlined text-[20px]">chat</span> Check via WhatsApp
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Footer = () => (
+            <footer className="bg-[#f4f5f7] py-8 px-4 sm:px-6 lg:px-8 border-t border-gray-200 mt-auto">
+                <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                    <div>
+                        <div className="font-black text-gray-900 text-[18px] mb-2">Snap Car Rentals</div>
+                        <div className="text-[12px] text-gray-600">
+                            © 2024 Snap Car Rentals. All rights reserved.
+                        </div>
+                    </div>
+                    <div className="flex gap-8 text-[13px] text-gray-600">
+                        <div className="flex flex-col gap-2">
+                            <a href="#" onClick={(e) => { e.preventDefault(); alert('Terms of Service coming soon!'); }} className="hover:text-gray-900 transition">Terms of Service</a>
+                            <a href="#" onClick={(e) => { e.preventDefault(); alert('Privacy Policy coming soon!'); }} className="hover:text-gray-900 transition">Privacy Policy</a>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                            <a href="https://wa.me/919032489848" target="_blank" className="hover:text-gray-900 transition">Contact Us</a>
+                            <a href="https://wa.me/919032489848" target="_blank" className="hover:text-gray-900 transition flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">chat</span> WhatsApp Support</a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        );
+
+        const App = () => {
+            const [view, setView] = useState('home');
+            const [bookingCar, setBookingCar] = useState(null);
+
+            return (
+                <AppContext.Provider value={{ view, setView, bookingCar, setBookingCar }}>
+                    <div className="min-h-screen flex flex-col relative bg-gray-50">
+                        {view === 'home' && <HomeView />}
+                        {view === 'fleet' && <FleetView />}
+                        
+                        {bookingCar && <WhatsAppModal car={bookingCar} onClose={() => setBookingCar(null)} />}
+                        
+                        {/* Global Floating WhatsApp Button */}
+                        <div className="fixed bottom-6 right-6 z-50">
+                            <a href="https://wa.me/919032489848" target="_blank" className="bg-[#25D366] text-white w-[50px] h-[50px] rounded-[12px] shadow-lg flex items-center justify-center hover:bg-[#128C7E] hover:-translate-y-1 transition-transform">
+                                <span className="material-symbols-outlined text-[26px]">chat</span>
+                            </a>
+                        </div>
+                    </div>
+                </AppContext.Provider>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
